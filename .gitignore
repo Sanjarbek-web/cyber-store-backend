@@ -1,2 +1,24 @@
-node_modules
+# Dependencies
+node_modules/
+
+# Maxfiy ma'lumotlar — HECH QACHON commit qilinmasin!
 .env
+.env.local
+
+# Loglar
+logs/
+*.log
+
+# Yuklangan fayllar (foydalanuvchi kontenti)
+src/uploads/*
+!src/uploads/.gitkeep
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Build / coverage
+dist/
+coverage/
