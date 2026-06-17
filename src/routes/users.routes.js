@@ -4,8 +4,9 @@ const { authToken, checkAdmin } = require("../guard/auth.guard");
 
 const usersRouter = Router();
 
+// Bu amallar faqat admin uchun — token va admin tekshiruvi majburiy!
 usersRouter.get("/all", authToken, checkAdmin, GET_ALL_USERS);
-usersRouter.patch("/role/:id", authToken, checkAdmin, UPDATE_ROLE); 
+usersRouter.patch("/role/:id", authToken, checkAdmin, UPDATE_ROLE);
 usersRouter.delete("/delete/:id", authToken, checkAdmin, DELETE_USER);
 
 module.exports = usersRouter;

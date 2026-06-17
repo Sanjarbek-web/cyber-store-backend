@@ -13,7 +13,7 @@ const categoryModel = sequelize.define(
       type: DataTypes.STRING,
       allowNull: false,
     },
-    
+    // icon o'rniga description yozdik va tipini TEXT qildik
     description: {
       type: DataTypes.TEXT, 
       allowNull: true,

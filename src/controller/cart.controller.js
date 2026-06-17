@@ -5,24 +5,35 @@ const { globalError, ClientError } = require("shokhijakhon-error-handler");
 module.exports = {
   async ADD_TO_CART(req, res) {
     try {
-      let { productId, quantity = 1 } = await cartValidator.validateAsync(req.body);
-      
-      let userId = req.user.id; 
+      const { productId, quantity = 1 } = await cartValidator.validateAsync(req.body);
+      const userId = req.user.id;
 
-      let product = await productModel.findOne({ where: { id: productId } });
+      const product = await productModel.findOne({ where: { id: productId } });
       if (!product) throw new ClientError("Mahsulot topilmadi!", 404);
 
-      let existingItem = await cartItemModel.findOne({ where: { userId, productId } });
+      const existingItem = await cartItemModel.findOne({ where: { userId, productId } });
+      const desiredQuantity = (existingItem ? existingItem.quantity : 0) + quantity;
 
-      if (existingItem) {
-        existingItem.quantity += quantity;
-        await existingItem.save();
-        return res.status(200).json({ message: "Mahsulot soni oshirildi!", status: 200, cartItem: existingItem });
+      // Savatdagi umumiy miqdor ombordagi qoldiqdan oshmasligi kerak
+      if (product.stock < desiredQuantity) {
+        throw new ClientError(
+          `Omborda yetarli mahsulot yo'q. Mavjud: ${product.stock} ta`,
+          400
+        );
       }
 
-      let newCartItem = await cartItemModel.create({ userId, productId, quantity });
-      return res.status(201).json({ message: "Mahsulot savatchaga qo'shildi!", status: 201, cartItem: newCartItem });
+      if (existingItem) {
+        existingItem.quantity = desiredQuantity;
+        await existingItem.save();
+        return res
+          .status(200)
+          .json({ message: "Mahsulot soni oshirildi!", status: 200, cartItem: existingItem });
+      }
 
+      const newCartItem = await cartItemModel.create({ userId, productId, quantity });
+      return res
+        .status(201)
+        .json({ message: "Mahsulot savatchaga qo'shildi!", status: 201, cartItem: newCartItem });
     } catch (error) {
       return globalError(error, res);
     }
@@ -30,17 +41,17 @@ module.exports = {
 
   async GET_MY_CART(req, res) {
     try {
-      let userId = req.user.id;
-      
-      // MANA SHU YERGA O'ZGARTIRISH KIRITILDI: include qo'shildi
-      let myCart = await cartItemModel.findAll({ 
+      const userId = req.user.id;
+
+      const myCart = await cartItemModel.findAll({
         where: { userId },
-        include: [
-          { model: productModel } // Bu qator Product haqidagi barcha ma'lumotlarni qo'shib beradi
-        ]
+        include: [{ model: productModel }],
+        order: [["createdAt", "DESC"]],
       });
 
-      return res.status(200).json({ message: "Sizning savatchangiz", status: 200, cart: myCart });
+      return res
+        .status(200)
+        .json({ message: "Sizning savatchangiz", status: 200, cart: myCart });
     } catch (error) {
       return globalError(error, res);
     }
@@ -48,14 +59,16 @@ module.exports = {
 
   async REMOVE_FROM_CART(req, res) {
     try {
-      let { id } = req.params; 
-      let userId = req.user.id;
+      const { id } = req.params;
+      const userId = req.user.id;
 
-      let cartItem = await cartItemModel.findOne({ where: { id, userId } });
+      const cartItem = await cartItemModel.findOne({ where: { id, userId } });
       if (!cartItem) throw new ClientError("Savatchada bunday element topilmadi!", 404);
 
       await cartItem.destroy();
-      return res.status(200).json({ message: "Mahsulot savatchadan olib tashlandi!", status: 200 });
+      return res
+        .status(200)
+        .json({ message: "Mahsulot savatchadan olib tashlandi!", status: 200 });
     } catch (error) {
       return globalError(error, res);
     }
@@ -63,21 +76,33 @@ module.exports = {
 
   async UPDATE_CART_QUANTITY(req, res) {
     try {
-      let { id } = req.params;
-      let { quantity } = req.body;
-      let userId = req.user.id;
+      const { id } = req.params;
+      const { quantity } = req.body;
+      const userId = req.user.id;
 
-      if (!quantity || quantity < 1) throw new ClientError("Soni kamida 1 ta bo'lishi kerak!", 400);
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        throw new ClientError("Soni kamida 1 ta (butun son) bo'lishi kerak!", 400);
+      }
 
-      let cartItem = await cartItemModel.findOne({ where: { id, userId } });
+      const cartItem = await cartItemModel.findOne({ where: { id, userId } });
       if (!cartItem) throw new ClientError("Savatchada bunday element topilmadi!", 404);
+
+      const product = await productModel.findOne({ where: { id: cartItem.productId } });
+      if (product && product.stock < quantity) {
+        throw new ClientError(
+          `Omborda yetarli mahsulot yo'q. Mavjud: ${product.stock} ta`,
+          400
+        );
+      }
 
       cartItem.quantity = quantity;
       await cartItem.save();
 
-      return res.status(200).json({ message: "Soni o'zgartirildi!", status: 200, cartItem });
+      return res
+        .status(200)
+        .json({ message: "Soni o'zgartirildi!", status: 200, cartItem });
     } catch (error) {
       return globalError(error, res);
     }
-  }
+  },
 };

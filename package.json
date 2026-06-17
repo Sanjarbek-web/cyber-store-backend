@@ -1,20 +1,33 @@
 {
   "name": "store-backend",
   "version": "1.0.0",
-  "main": "index.js",
+  "description": "Cyber Store — e-commerce REST API (Node.js, Express, PostgreSQL, Sequelize)",
+  "main": "src/server.js",
   "scripts": {
-    "dev": "node --watch src/server.js"
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node src/seed.js",
+    "test": "node --test"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "nodejs",
+    "express",
+    "postgresql",
+    "sequelize",
+    "rest-api",
+    "ecommerce",
+    "jwt"
+  ],
+  "author": "Sanjarbek Turdiyev",
   "license": "ISC",
-  "description": "",
   "dependencies": {
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.5.2",
+    "helmet": "^8.2.0",
     "joi": "^18.2.1",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.1.1",
